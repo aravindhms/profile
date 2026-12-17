@@ -731,6 +731,42 @@ ul {
         0 4px 12px rgba(2,8,16,0.45);
 }
 
+.demo-btn {
+    color: #0a192f;
+    background: #64ffda;
+    border-color: #64ffda;
+}
+
+.demo-btn i {
+    color: #0a192f;
+}
+
+.demo-btn:hover,
+.demo-btn:focus {
+    background: #88ffea;
+    box-shadow: 0 8px 20px rgba(100, 255, 218, 0.28);
+}
+
+.form-status {
+    min-height: 1.4rem;
+    font-size: 0.92rem;
+    text-align: center;
+    margin-top: 0.25rem;
+}
+
+.form-status.success {
+    color: #64ffda;
+}
+
+.form-status.error {
+    color: #ff7b72;
+}
+
+.contact-form button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
 /* Footer */
 footer {
     padding: var(--spacing-md) 0;

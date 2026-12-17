@@ -1,13 +1,12 @@
-
-
 document.addEventListener('DOMContentLoaded', () => {
     // Smooth scrolling for navigation links
     document.querySelectorAll('a[href^="#"]').forEach(anchor => {
         anchor.addEventListener('click', function (e) {
-            e.preventDefault();
-            document.querySelector(this.getAttribute('href')).scrollIntoView({
-                behavior: 'smooth'
-            });
+            const target = document.querySelector(this.getAttribute('href'));
+            if (target) {
+                e.preventDefault();
+                target.scrollIntoView({ behavior: 'smooth' });
+            }
         });
     });
 
@@ -15,55 +14,50 @@ document.addEventListener('DOMContentLoaded', () => {
     const mobileBtn = document.querySelector('.mobile-menu-btn');
     const navLinks = document.querySelector('.nav-links');
 
-    if (mobileBtn) {
+    if (mobileBtn && navLinks) {
         mobileBtn.addEventListener('click', () => {
-            navLinks.classList.toggle('active');
-            mobileBtn.textContent = navLinks.classList.contains('active') ? '✕' : '☰';
+            const isOpen = navLinks.classList.toggle('active');
+            mobileBtn.textContent = isOpen ? '✕' : '☰';
+            mobileBtn.setAttribute('aria-expanded', String(isOpen));
         });
 
-        // Close menu when a link is clicked
         document.querySelectorAll('.nav-links a').forEach(link => {
             link.addEventListener('click', () => {
                 navLinks.classList.remove('active');
                 mobileBtn.textContent = '☰';
+                mobileBtn.setAttribute('aria-expanded', 'false');
             });
         });
     }
 
     // Scroll Animations
-    const observerOptions = {
-        threshold: 0.1,
-        rootMargin: "0px 0px -50px 0px"
-    };
-
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const observer = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
             if (entry.isIntersecting) {
                 entry.target.classList.add('scroll-visible');
-                observer.unobserve(entry.target); // Only animate once
+                observer.unobserve(entry.target);
             }
         });
-    }, observerOptions);
+    }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
 
-    // Elements to animate
     const animatedElements = [
         { selector: '.section-title', class: 'fade-up' },
-        { selector: '.timeline-item', class: 'slide-in-left' }, // Default left
+        { selector: '.timeline-item', class: 'slide-in-left' },
+        { selector: '.skill-category-card', class: 'fade-up' },
         { selector: '.project-card', class: 'fade-up' },
-        { selector: '.hobby-card', class: 'fade-up' },
-        { selector: '.skill-icon', class: 'pop-in' }
+        { selector: '.hobby-card', class: 'fade-up' }
     ];
 
     animatedElements.forEach(item => {
         document.querySelectorAll(item.selector).forEach((el, index) => {
+            if (prefersReducedMotion) return;
             el.classList.add('scroll-hidden', item.class);
 
-            // Staggered delays for grids
-            if (item.selector === '.project-card' || item.selector === '.hobby-card') {
+            if (item.selector === '.project-card' || item.selector === '.hobby-card' || item.selector === '.skill-category-card') {
                 el.classList.add(`delay-${(index % 3 + 1) * 100}`);
             }
 
-            // Alternate slide direction for timeline
             if (item.selector === '.timeline-item' && index % 2 !== 0) {
                 el.classList.remove('slide-in-left');
                 el.classList.add('slide-in-right');
@@ -73,150 +67,157 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Add floating animation to profile photo
-    const profilePhoto = document.querySelector('.profile-photo');
-    if (profilePhoto) {
-        profilePhoto.classList.add('floating');
-    }
-
     // Back to Top Button
     const backToTopBtn = document.getElementById('back-to-top');
+    if (backToTopBtn) {
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 300) {
+                backToTopBtn.classList.add('visible');
+            } else {
+                backToTopBtn.classList.remove('visible');
+            }
+        }, { passive: true });
 
-    window.addEventListener('scroll', () => {
-        if (window.scrollY > 300) {
-            backToTopBtn.classList.add('visible');
-        } else {
-            backToTopBtn.classList.remove('visible');
-        }
-    });
-
-    backToTopBtn.addEventListener('click', () => {
-        window.scrollTo({
-            top: 0,
-            behavior: 'smooth'
+        backToTopBtn.addEventListener('click', () => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         });
-    });
+    }
 
-    // Particle Animation
+    // Unified High-DPI Particle Animation (pauses when tab hidden or reduced-motion enabled)
     const canvas = document.getElementById('particles-canvas');
-    const ctx = canvas.getContext('2d');
-    let particlesArray;
+    const ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
+    if (canvas && ctx) {
+        let particlesArray = [];
+        let viewW = window.innerWidth;
+        let viewH = window.innerHeight;
+        let particleRafId = null;
 
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-
-    window.addEventListener('resize', () => {
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
-        initParticles();
-    });
-
-    class Particle {
-        constructor() {
-            this.x = Math.random() * canvas.width;
-            this.y = Math.random() * canvas.height;
-            this.size = Math.random() * 2 + 1;
-            this.speedX = Math.random() * 1 - 0.5;
-            this.speedY = Math.random() * 1 - 0.5;
-            this.color = 'rgba(100, 255, 218, 0.6)';
-        }
-        update() {
-            this.x += this.speedX;
-            this.y += this.speedY;
-            if (this.x > canvas.width || this.x < 0) this.speedX = -this.speedX;
-            if (this.y > canvas.height || this.y < 0) this.speedY = -this.speedY;
-        }
-        draw() {
-            ctx.fillStyle = this.color;
-            ctx.beginPath();
-            ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-            ctx.fill();
-        }
-    }
-
-    function initParticles() {
-        particlesArray = [];
-        const numberOfParticles = (canvas.height * canvas.width) / 15000;
-        for (let i = 0; i < numberOfParticles; i++) {
-            particlesArray.push(new Particle());
-        }
-    }
-
-    function animateParticles() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        for (let i = 0; i < particlesArray.length; i++) {
-            particlesArray[i].update();
-            particlesArray[i].draw();
-
-            // Draw connections
-            for (let j = i; j < particlesArray.length; j++) {
-                const dx = particlesArray[i].x - particlesArray[j].x;
-                const dy = particlesArray[i].y - particlesArray[j].y;
-                const distance = Math.sqrt(dx * dx + dy * dy);
-                if (distance < 120) {
-                    ctx.beginPath();
-                    ctx.strokeStyle = `rgba(100, 255, 218, ${0.4 - distance / 1000})`;
-                    ctx.lineWidth = 0.8;
-                    ctx.moveTo(particlesArray[i].x, particlesArray[i].y);
-                    ctx.lineTo(particlesArray[j].x, particlesArray[j].y);
-                    ctx.stroke();
-                }
+        class Particle {
+            constructor() {
+                this.x = Math.random() * viewW;
+                this.y = Math.random() * viewH;
+                this.size = Math.random() * 2 + 1;
+                this.speedX = Math.random() * 1 - 0.5;
+                this.speedY = Math.random() * 1 - 0.5;
+                this.color = 'rgba(100, 255, 218, 0.6)';
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                if (this.x > viewW || this.x < 0) this.speedX = -this.speedX;
+                if (this.y > viewH || this.y < 0) this.speedY = -this.speedY;
+            }
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
             }
         }
-        requestAnimationFrame(animateParticles);
-    }
 
-    initParticles();
-    animateParticles();
+        function initParticles() {
+            particlesArray = [];
+            const numberOfParticles = Math.min(90, Math.floor((viewW * viewH) / 16000));
+            for (let i = 0; i < numberOfParticles; i++) {
+                particlesArray.push(new Particle());
+            }
+        }
+
+        function resizeParticlesCanvas() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            viewW = Math.max(1, window.innerWidth);
+            viewH = Math.max(1, window.innerHeight);
+
+            canvas.width = Math.floor(viewW * dpr);
+            canvas.height = Math.floor(viewH * dpr);
+            canvas.style.width = `${viewW}px`;
+            canvas.style.height = `${viewH}px`;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            initParticles();
+        }
+
+        function animateParticles() {
+            if (document.hidden || prefersReducedMotion) {
+                particleRafId = null;
+                return;
+            }
+            ctx.clearRect(0, 0, viewW, viewH);
+            for (let i = 0; i < particlesArray.length; i++) {
+                particlesArray[i].update();
+                particlesArray[i].draw();
+
+                for (let j = i + 1; j < particlesArray.length; j++) {
+                    const dx = particlesArray[i].x - particlesArray[j].x;
+                    const dy = particlesArray[i].y - particlesArray[j].y;
+                    const distSq = dx * dx + dy * dy;
+                    if (distSq < 14400) {
+                        const distance = Math.sqrt(distSq);
+                        ctx.beginPath();
+                        ctx.strokeStyle = `rgba(100, 255, 218, ${0.4 - distance / 1000})`;
+                        ctx.lineWidth = 0.8;
+                        ctx.moveTo(particlesArray[i].x, particlesArray[i].y);
+                        ctx.lineTo(particlesArray[j].x, particlesArray[j].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+            particleRafId = requestAnimationFrame(animateParticles);
+        }
+
+        resizeParticlesCanvas();
+        if (!prefersReducedMotion) {
+            particleRafId = requestAnimationFrame(animateParticles);
+        } else {
+            particlesArray.forEach(p => p.draw());
+        }
+
+        window.addEventListener('resize', resizeParticlesCanvas, { passive: true });
+        window.addEventListener('orientationchange', resizeParticlesCanvas);
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && !prefersReducedMotion && !particleRafId) {
+                particleRafId = requestAnimationFrame(animateParticles);
+            } else if (document.hidden && particleRafId) {
+                cancelAnimationFrame(particleRafId);
+                particleRafId = null;
+            }
+        });
+    }
 
     // Typing Animation
     class TypeWriter {
-        constructor(txtElement, words, wait = 3000) {
+        constructor(txtElement, words, wait = 2000) {
             this.txtElement = txtElement;
+            this.span = document.createElement('span');
+            this.span.className = 'txt';
+            this.txtElement.textContent = '';
+            this.txtElement.appendChild(this.span);
             this.words = words;
             this.txt = '';
             this.wordIndex = 0;
             this.wait = parseInt(wait, 10);
-            this.type();
             this.isDeleting = false;
+            this.type();
         }
 
         type() {
-            // Current index of word
             const current = this.wordIndex % this.words.length;
-            // Get full text of current word
             const fullTxt = this.words[current];
 
-            // Check if deleting
-            if (this.isDeleting) {
-                // Remove char
-                this.txt = fullTxt.substring(0, this.txt.length - 1);
-            } else {
-                // Add char
-                this.txt = fullTxt.substring(0, this.txt.length + 1);
-            }
+            this.txt = this.isDeleting
+                ? fullTxt.substring(0, this.txt.length - 1)
+                : fullTxt.substring(0, this.txt.length + 1);
 
-            // Insert txt into element
-            this.txtElement.innerHTML = `<span class="txt">${this.txt}</span>`;
+            this.span.textContent = this.txt;
 
-            // Initial Type Speed
-            let typeSpeed = 100;
+            let typeSpeed = this.isDeleting ? 50 : 100;
 
-            if (this.isDeleting) {
-                typeSpeed /= 2;
-            }
-
-            // If word is complete
             if (!this.isDeleting && this.txt === fullTxt) {
-                // Make pause at end
                 typeSpeed = this.wait;
-                // Set delete to true
                 this.isDeleting = true;
             } else if (this.isDeleting && this.txt === '') {
                 this.isDeleting = false;
-                // Move to next word
                 this.wordIndex++;
-                // Pause before start typing
                 typeSpeed = 500;
             }
 
@@ -224,52 +225,55 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Init TypeWriter
     const txtElement = document.querySelector('.typing-text');
     const words = [
-        "SRE & Production Support Lead",
-        "Automation & Reliability Specialist",
-        "Python & Shell Scripting Enthusiast",
-        "Incident Management & ITIL Expert",
-        "Cloud Curious (Azure)",
-        "Hobby Photographer",
-        "Problem-Solving Geek"
+        'Senior Application / Production Support Engineer',
+        'SRE Operations Specialist',
+        'Automation & Reliability Engineer',
+        'Python & UNIX Shell Scripting',
+        'Incident, Problem & Change (ITIL)',
+        'Cloud Curious (Azure)',
+        'Hobby Photographer'
     ];
-    const wait = 2000;
 
     if (txtElement) {
-        new TypeWriter(txtElement, words, wait);
+        new TypeWriter(txtElement, words, 2000);
     }
 
-    // Ensure particles canvas always matches the viewport size (high-DPI aware)
-    (function () {
-        const canvas = document.getElementById('particles-canvas');
-        if (!canvas) return;
-        const ctx = canvas.getContext && canvas.getContext('2d');
-        if (!ctx) return;
+    // Async Contact Form Submission with Inline Status
+    const contactForm = document.querySelector('.contact-form');
+    const formStatus = document.getElementById('form-status');
+    if (contactForm && formStatus) {
+        contactForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const submitBtn = contactForm.querySelector('button[type="submit"]');
+            const originalText = submitBtn.textContent;
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Sending...';
+            formStatus.textContent = '';
+            formStatus.className = 'form-status';
 
-        function resizeCanvas() {
-            const dpr = window.devicePixelRatio || 1;
-            const w = Math.max(1, window.innerWidth);
-            const h = Math.max(1, window.innerHeight);
-
-            canvas.width = Math.floor(w * dpr);
-            canvas.height = Math.floor(h * dpr);
-            canvas.style.width = w + 'px';
-            canvas.style.height = h + 'px';
-
-            // scale drawing operations to device pixels
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-            // optional hook for any existing particle system
-            if (window.particles && typeof window.particles.onResize === 'function') {
-                try { window.particles.onResize(w, h, dpr); } catch (e) { /* ignore */ }
+            try {
+                const response = await fetch(contactForm.action, {
+                    method: 'POST',
+                    body: new FormData(contactForm),
+                    headers: { Accept: 'application/json' }
+                });
+                if (response.ok) {
+                    contactForm.reset();
+                    formStatus.textContent = 'Message sent! Thanks for reaching out — I will get back to you soon.';
+                    formStatus.classList.add('success');
+                } else {
+                    formStatus.textContent = 'Something went wrong. Please email aravindhms1@gmail.com directly.';
+                    formStatus.classList.add('error');
+                }
+            } catch {
+                formStatus.textContent = 'Network error. Please email aravindhms1@gmail.com directly.';
+                formStatus.classList.add('error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = originalText;
             }
-        }
-
-        window.addEventListener('resize', resizeCanvas, { passive: true });
-        window.addEventListener('orientationchange', resizeCanvas);
-        // initial sizing
-        resizeCanvas();
-    })();
+        });
+    }
 });
