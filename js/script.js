@@ -30,42 +30,8 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Scroll Animations
+    // Keep all sections visible and properly aligned on load (no hidden rest states)
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                entry.target.classList.add('scroll-visible');
-                observer.unobserve(entry.target);
-            }
-        });
-    }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
-
-    const animatedElements = [
-        { selector: '.section-title', class: 'fade-up' },
-        { selector: '.timeline-item', class: 'slide-in-left' },
-        { selector: '.skill-category-card', class: 'fade-up' },
-        { selector: '.project-card', class: 'fade-up' },
-        { selector: '.hobby-card', class: 'fade-up' }
-    ];
-
-    animatedElements.forEach(item => {
-        document.querySelectorAll(item.selector).forEach((el, index) => {
-            if (prefersReducedMotion) return;
-            el.classList.add('scroll-hidden', item.class);
-
-            if (item.selector === '.project-card' || item.selector === '.hobby-card' || item.selector === '.skill-category-card') {
-                el.classList.add(`delay-${(index % 3 + 1) * 100}`);
-            }
-
-            if (item.selector === '.timeline-item' && index % 2 !== 0) {
-                el.classList.remove('slide-in-left');
-                el.classList.add('slide-in-right');
-            }
-
-            observer.observe(el);
-        });
-    });
 
     // Back to Top Button
     const backToTopBtn = document.getElementById('back-to-top');
